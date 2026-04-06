@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="get-opportunities-impl" doc:id="266a7127-7aee-4162-aebe-21576779ae62" >
+		<set-variable value='#[attributes.queryParams.searchTerm default ""]' doc:name="Set Search Term" doc:id="190e88dd-9ecf-435c-b6a8-b8c994d67ee9" variableName="searchTerm" />
+		<set-variable value="#[attributes.queryParams.sortField default null]" doc:name="Set Sort Field" doc:id="d930c85c-5430-4daa-9c49-38a56974d632" variableName="sortField" />
+		<set-variable value="#[attributes.queryParams.sortOrder default null]" doc:name="Set Sort Order" doc:id="7a066dcb-f8d8-43db-830f-107b33a0563c" variableName="sortOrder" />
+		<set-variable value="#[%dw 2.0&#10;output text/plain&#10;&#10;var searchTerm = vars.searchTerm default &quot;&quot;&#10;var sortField = vars.sortField default null&#10;var sortOrder = upper(vars.sortOrder default &quot;&quot;)&#10;&#10;var validSortField =&#10;  sortField match {&#10;    case &quot;name&quot; -&gt; &quot;Name&quot;&#10;    case &quot;closeDate&quot; -&gt; &quot;CloseDate&quot;&#10;    case &quot;lastModifiedDate&quot; -&gt; &quot;LastModifiedDate&quot;&#10;    case &quot;stageName&quot; -&gt; &quot;StageName&quot;&#10;    case &quot;probability&quot; -&gt; &quot;Probability&quot;&#10;    case &quot;amount&quot; -&gt; &quot;Amount&quot;&#10;    case &quot;opportunityNumber&quot; -&gt; null&#10;    else -&gt; null&#10;  }&#10;&#10;var validSortOrder =&#10;  if (sortOrder == &quot;ASC&quot; or sortOrder == &quot;DESC&quot;) sortOrder else null&#10;&#10;var baseQuery =&#10;  &quot;SELECT Id, Opportunity_Number__c, Name, CloseDate, LastModifiedDate, StageName, Probability, Amount &quot; ++&#10;  &quot;FROM Opportunity &quot; ++&#10;  &quot;WHERE Name LIKE '%&quot; ++ searchTerm ++ &quot;%'&quot;&#10;&#10;---&#10;if (validSortField != null and validSortOrder != null)&#10;  baseQuery ++ &quot; ORDER BY &quot; ++ validSortField ++ &quot; &quot; ++ validSortOrder&#10;else&#10;  baseQuery]" doc:name="Set Search Query" doc:id="fc79056b-05fd-4a2e-8de3-30595e447407" variableName="salesforceQuery" />
+		<ee:transform doc:name="Transform Message" doc:id="5f430c3e-efa5-433d-b034-c38be8b75db3" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="Var_a" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-variable>
+				<ee:set-variable variableName="var_b" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-variable>
+				<ee:set-variable variableName="var_c" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-variable>
+				<ee:set-variable variableName="var_d" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="Salesforce - Search Opportunities" doc:id="c86b6b20-a52f-422f-afb3-e9d93cb088b0" name="get-opportunities-salesforce-callout" />
+		<ee:transform doc:name="Transform Response JSON" doc:id="7622b8ec-2233-4a76-a48b-75c1bb3b19ff" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+
+var mapped =
+    (payload default []) map (opp) -> {
+        id: opp.Id,
+        opportunityNumber: opp."Opportunity_Number__c",
+        name: opp.Name,
+        closeDate: 
+            if (opp.CloseDate != null)
+                ((opp.CloseDate as Date) as String {format: "dd-MM-yyyy"})
+            else
+                null,
+        lastModifiedDate: opp.LastModifiedDate,
+        stageName: opp.StageName,
+        probability: opp.Probability as Number,
+        amount: opp.Amount as Number
+    }
+
+---
+if ((vars.sortField default "") == "opportunityNumber" and upper(vars.sortOrder default "ASC") == "DESC")
+    mapped orderBy ((item) -> -((item.opportunityNumber default "0") as Number))
+else if ((vars.sortField default "") == "opportunityNumber")
+    mapped orderBy ((item) -> ((item.opportunityNumber default "0") as Number))
+else
+    mapped]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="End - Search Opportunities" doc:id="7d600ab9-6b33-449c-b361-906e3527cd15" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	
+</mule>

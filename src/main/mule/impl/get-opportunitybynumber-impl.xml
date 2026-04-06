@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="get-opportunity-by-number-impl" doc:id="7fd9b017-3936-4b22-b93d-b2d150f8036e" >
+		<flow-ref doc:name="Salesforce - Retrieve Opportunity Handler" doc:id="a9ec2c09-e66f-447c-a079-75f6e174da99" name="get-opportunity-by-number-impl:salesforce-retrieve-opportunity-handler"/>
+		<choice doc:name="Validate Opportunity Exists" doc:id="441b26a7-4ca9-4ce6-bf97-ee1902d11126" >
+			<when expression="#[isEmpty(payload)]">
+				<raise-error doc:name="Raise Error - Opportunity Not Found" doc:id="12bf2b0c-c66e-420b-ba28-2de4901688c4" type="NOT_FOUND:OPPORTUNITY" description="Opportunity not found"/>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Transform Response JSON" doc:id="e78904f6-4599-4c92-965b-6f56a897bd0c">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var opp = payload[0]
+---
+{
+  id: opp.Id,
+  opportunityNumber: opp."Opportunity_Number__c",
+  name: opp.Name,
+  closeDate: if (opp.CloseDate != null) ((opp.CloseDate as Date) as String {format: "dd-MM-yyyy"}) else null,
+  lastModifiedDate: opp.LastModifiedDate,
+  stageName: opp.StageName,
+  probability: opp.Probability as Number,
+  amount: opp.Amount as Number
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+				<logger level="INFO" doc:name="End - Retrieve Opportunity by Number" doc:id="58338a4e-2b57-4b60-ad3d-5f12196c3f6c" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+			</otherwise>
+		</choice>
+	</sub-flow>
+	<sub-flow name="get-opportunity-by-number-impl:salesforce-retrieve-opportunity-handler" doc:id="36fbc946-578e-443e-b380-182dbc6d30e2" >
+		<logger level="INFO" doc:name="Start - Retrieve Opportunity by Number Handler" doc:id="8bf448b2-e0ee-4a1a-8cc2-0fe822fdc5d1" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "START_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<set-variable value="#[attributes.uriParams.opportunityNumber]" doc:name="Set Opportunity Number" doc:id="e282435a-a619-4712-9b76-f496e8d34bae" variableName="opportunityNumber" />
+		<set-variable value="#[%dw 2.0&#10;output text/plain&#10;---&#10;&quot;SELECT Id, Opportunity_Number__c, Name, CloseDate, LastModifiedDate, StageName, Probability, Amount &quot; ++&#10;&quot;FROM Opportunity &quot; ++&#10;&quot;WHERE Opportunity_Number__c = '&quot; ++ vars.opportunityNumber ++ &quot;'&quot;]" doc:name="Set Retrieve Opportunity Query" doc:id="d6277f6e-33f6-474a-8ee8-137c2cdae3a2" variableName="salesforceQuery " />
+		<flow-ref doc:name="Salesforce - Retrieve Opportunity Callout" doc:id="5b7d711f-f372-4c71-8ce4-2ab68a80176b" name="salesforce-retrieve-opportunity-callout"/>
+		<logger level="INFO" doc:name="End - Retrieve Opportunity by Number Handler" doc:id="10d3205a-c2c6-4d10-ad04-02cf8da08d63" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+</mule>

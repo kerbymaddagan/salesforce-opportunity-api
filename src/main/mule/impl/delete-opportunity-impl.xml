@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+	<sub-flow name="delete-remove-opportunity-impl" doc:id="292b3c53-49b6-49de-9987-0f9103560b93" >
+		<set-variable value='#["delete opportunity"]' doc:name="Set Operation Name" doc:id="90b81510-6ecf-456c-9fef-27c17162eac8" variableName="operationName"/>
+		<flow-ref doc:name="Salesforce - Delete Opportunity Handler" doc:id="c134c36f-f583-4b06-bb25-62d7e6250b2b" name="delete-opportunity-impl:salesforce-delete-opportunity-handler"/>
+		<ee:transform doc:name="Transform Response JSON" doc:id="f398efc8-fa96-437c-81ff-15cae06013e8" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+if (vars.salesforceId == null)
+{
+  successful: false,
+  message: "Opportunity not found",
+  opportunityNumber: vars.opportunityNumber
+}
+else
+{
+  successful: true,
+  message: "Opportunity deleted successfully",
+  opportunityNumber: vars.opportunityNumber
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="End - Delete Opportunity" doc:id="f071188f-1938-4223-b0fb-6ddb11ba6c53" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	<sub-flow name="delete-opportunity-impl:salesforce-delete-opportunity-handler" doc:id="7298ac73-b805-4df1-bcc7-eaad345dc03c" >
+		<logger level="INFO" doc:name="Start - Delete Opportunity Handler" doc:id="c077fb1d-d1c3-4cdb-ab7e-b13bcfe294ba" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "START_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+		<set-variable value="#[attributes.uriParams.opportunityNumber]" doc:name="Set Opportunity Number" doc:id="5fc59006-1010-41a1-8db9-334607819d82" variableName="opportunityNumber" />
+		<flow-ref doc:name="Salesforce - Find Opportunity by Number" doc:id="346f2640-f261-4ca1-9ffa-f76cbb2e6b18" name="salesforce-find-opportunity-by-number-callout"/>
+		<logger level="INFO" doc:name="Log - Find Opportunity by Number Result" doc:id="915fede9-24a3-4fbc-9e2e-948f3d59d220" message='#[write(payload, "application/json")]'/>
+		<set-variable value="#[if (isEmpty(payload)) null else payload[0].Id]" doc:name="Set Salesforce Id" doc:id="7247f15c-1320-4d43-96b3-fb3b348832a2" variableName="salesforceId"/>
+		<choice doc:name="Validate Opportunity Exists" doc:id="a4a66353-1335-494c-b7b8-90ed843b7de8" >
+			<when expression="#[vars.salesforceId == null]">
+				<raise-error doc:name="Raise Error - Opportunity Not Found" doc:id="042887a5-69f4-4875-91b4-d3c854653cbb" type="RESOURCE:NOT_FOUND" description="Opportunity not found"/>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Prepare Delete Payload" doc:id="6d4729d3-0f61-4ff9-97ef-19cdbef201a8">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+[vars.salesforceId]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+				<flow-ref doc:name="Salesforce - Delete Opportunity Callout" doc:id="999f31dc-fb0c-4159-aa31-d2aa4b05f99a" name="delete-opportunity-salesforce-callout" />
+			</otherwise>
+		</choice>
+	</sub-flow>
+</mule>

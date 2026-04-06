@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+	<sub-flow name="create-opportunity-salesforce-callout" doc:id="e72aa954-cb7f-4c0f-9121-9152a5df147e" >
+		<logger level="INFO" doc:name="Callout - Before Create Opportunity" doc:id="4ec5f42f-7515-416b-9531-bc08d82f4b81" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "BEFORE_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+		<salesforce:create doc:name="Create Opportunity" doc:id="6c454af5-6ab5-440d-8240-ec2ccf0a21e4" type="Opportunity" config-ref="Salesforce_Config"/>
+		<logger level="INFO" doc:name="Callout - After Create Opportunity" doc:id="8f700da7-f89a-4492-92bc-87cbb5d0c201" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "AFTER_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	<sub-flow name="get-opportunities-salesforce-callout" doc:id="ba7c4916-c7ab-44cb-88eb-45adca239987" >
+		<logger level="INFO" doc:name="Callout - Before Search Opportunities" doc:id="39cb924b-3ed4-42e1-b220-070d945981b3" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "BEFORE_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<salesforce:query doc:name="Search Opportunities" doc:id="c1ac2a9f-4310-4b09-ac78-7b3554eb8024" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query ><![CDATA[#[vars.salesforceQuery] ]]></salesforce:salesforce-query>
+		</salesforce:query>
+		<logger level="INFO" doc:name="Callout - After Search Opportunities" doc:id="57d721f2-15fb-4468-9350-eb6bb1a3b410" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "AFTER_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+	<sub-flow name="salesforce-retrieve-opportunity-callout" doc:id="2a93c613-c783-4999-9846-ee2741d61a6c" >
+		<logger level="INFO" doc:name="Callout - Before Retrieve Opportunity by Number" doc:id="d1f135de-212c-4d98-8c39-a20a5248e7ec" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "BEFORE_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<salesforce:query doc:name="Retrieve Opportunity by Number" doc:id="c58dbd04-9ec0-41e9-b936-23bbdc0d4265" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query ><![CDATA[#[vars.salesforceQuery]]]></salesforce:salesforce-query>
+			<salesforce:parameters ><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  opportunityId: vars.opportunityId
+}]]]></salesforce:parameters>
+		</salesforce:query>
+		<logger level="INFO" doc:name="Callout - After Retrieve Opportunity by Number" doc:id="e39f992d-cec9-4617-b744-0f7fa4c47047" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "AFTER_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+	<sub-flow name="salesforce-update-opportunity-callout" doc:id="7767b12a-fc71-4286-85c8-ed7683598a90" >
+		<logger level="INFO" doc:name="Callout - Before Update Opportunity" doc:id="8d7e95f4-1824-459f-9b6c-a5c1dc494933" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "BEFORE_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<salesforce:update type="Opportunity" doc:name="Update Opportunity" doc:id="3449ebd0-ae04-48fd-9146-eaf2f118135e" config-ref="Salesforce_Config"/>
+		<logger level="INFO" doc:name="Callout - After Update Opportunity" doc:id="7e642f56-82b0-4e54-b53d-56619d80300d" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "AFTER_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	<sub-flow name="salesforce-retrieve-created-opportunity-callout" doc:id="20af4f0a-de79-4ee5-8617-fa2b132f426b" >
+		<salesforce:query doc:name="Retrieve Created Opportunity by Number" doc:id="ea319609-7b29-4e36-a248-a79ba2b80881" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query ><![CDATA[#[vars.salesforceQuery]]]></salesforce:salesforce-query>
+		</salesforce:query>
+	</sub-flow>
+	<sub-flow name="salesforce-find-opportunity-by-number-callout" doc:id="75cb716b-0e31-4839-be2e-389342fd26e5" >
+		<salesforce:query doc:name="Find Opportunity by Number" doc:id="1695dc89-d688-4418-a661-cb0d3aac0d3e" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query ><![CDATA[#[ "SELECT Id, Opportunity_Number__c FROM Opportunity WHERE Opportunity_Number__c = '" ++ vars.opportunityNumber ++ "' LIMIT 1" ]]]></salesforce:salesforce-query>
+		</salesforce:query>
+		<logger level="INFO" doc:name="Callout - Find Opportunity by Number Result" doc:id="00956488-24e8-4fd0-8f1f-2117d83b3262" message='#[write(payload, "application/json")]'/>
+	</sub-flow>
+	<sub-flow name="delete-opportunity-salesforce-callout" doc:id="095e9fb3-aa3b-4cab-8f4c-15ced6d1310a" >
+		<logger level="INFO" doc:name="Callout - Before Delete Opportunity" doc:id="ddd9fa28-c9d2-4f83-8138-d33170f72097" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "BEFORE_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<salesforce:delete
+    doc:name="Delete Opportunity"
+    doc:id="a1fff69b-7d7a-46de-90cc-d58fcdc22b3e"
+    config-ref="Salesforce_Config"/>
+		<logger level="INFO" doc:name="Callout - Delete Opportunity Result" doc:id="eabfcc8d-0744-46ff-b37a-6c5a1f161d16" message='#[write(payload, "application/json")]'/>
+		<logger level="INFO" doc:name="Callout - After Delete Opportunity" doc:id="b5646967-c4a7-4bc8-b25e-a73d7cf25a26" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "AFTER_SALESFORCE_REQUEST",&#10;  tracePointType: "CALLOUT",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+</mule>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <flow name="maddagan-salesforce-system-main">
+        <http:listener config-ref="maddagan-salesforce-system-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <logger level="INFO" doc:name="Start - Main" doc:id="b6174f03-9049-4063-847c-b5f91b7703cf" message="Start - APIkit Router"/>
+		<apikit:router config-ref="maddagan-salesforce-system-config" />
+		<logger level="INFO" doc:name="End - Main" doc:id="afec5c8d-cb69-4eb6-bb21-d754d08d01db" message="End - APIkit Router"/>
+		<error-handler ref="error-main-handler" />
+    </flow>
+    <flow name="maddagan-salesforce-system-console">
+        <http:listener config-ref="maddagan-salesforce-system-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="maddagan-salesforce-system-config" />
+		<error-handler ref="console-error_handler" />
+    </flow>
+    <flow name="put:\opportunities\(opportunityNumber):application\json:maddagan-salesforce-system-config">
+    <logger level="INFO"
+            doc:name="Start - Update Opportunity"
+            message="Start - Update Implementation" />
+    <flow-ref doc:name="Salesforce - Update Opportunity Implementation"
+              name="put-update-opportunity-impl" />
+    <error-handler ref="error-main-handler" />
+</flow>
+
+<flow name="delete:\opportunities\(opportunityNumber):maddagan-salesforce-system-config">
+    <logger level="INFO"
+            doc:name="Start - Delete Opportunity"
+            message="Start - Delete Implementation" />
+    <flow-ref doc:name="Salesforce - Delete Opportunity Implementation"
+              name="delete-remove-opportunity-impl" />
+    <error-handler ref="error-main-handler" />
+</flow>
+	<flow name="get:\opportunities\(opportunityNumber):maddagan-salesforce-system-config">
+	    <logger level="INFO" doc:name="Start - Retrieve Opportunity by Number" message="Start - Retrieve Number Implementation" />
+	    <flow-ref doc:name="Salesforce - Retrieve Opportunity Implementation" name="get-opportunity-by-number-impl" />
+	    <error-handler ref="error-main-handler" />
+	</flow>
+    <flow name="get:\opportunities:maddagan-salesforce-system-config">
+		<logger level="INFO" doc:name="Start - Search Opportunities" doc:id="17929c57-8673-48f0-b51a-b099af8cecbd" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "START_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<flow-ref doc:name="Salesforce - Retrieve Opportunities Implementation" doc:id="384530ac-7399-44b2-afaa-c00d00393ba1" name="get-opportunities-impl"/>
+		<error-handler ref="error-main-handler" />
+    </flow>
+    <flow name="post:\opportunities:application\json:maddagan-salesforce-system-config">
+		<logger level="INFO" doc:name="Start - Create Opportunity" doc:id="3ed20ce1-fb07-4dcd-812f-aa9db289ea2a" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "START_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<flow-ref doc:name="Salesforce - Create Opportunity Implementation" doc:id="969fdc64-6a4f-4aac-9d69-d56a279d14d8" name="post-create-opportunity-impl"/>
+		<error-handler ref="error-main-handler" />
+    </flow>
+</mule>

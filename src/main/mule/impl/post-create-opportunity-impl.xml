@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="post-create-opportunity-impl" doc:id="b5f7d58d-4db0-4754-8ad1-28f5851b480a" >
+		<set-variable value='#["create opportunity"]' doc:name="Set Original Request" doc:id="9889883d-2f1a-43e7-b2b5-4cd258703f93" variableName="operationName"/>
+		<set-variable value="#[payload]" doc:name="Set Operation Name" doc:id="3f74d81e-b070-4ac4-82d8-6a589211cc73" variableName="originalRequest"/>
+		<flow-ref doc:name="Salesforce - Create Opportunity Handler" doc:id="521e7cec-42fc-4c3f-b196-7d64325e28ca" name="post-create-opportunity-impl:salesforce-create-opportunity-handler" />
+		<logger level="INFO" doc:name="Log - Created Opportunity Response" doc:id="db52feb6-912d-4faa-8407-f943c1421b6d" message='#[write(payload, "application/json")]' />
+		<set-variable value="#[payload.items[0].id default payload.result.items[0].id default payload[0].id default payload.id default null]" doc:name="Set Created Opportunity Number" doc:id="f1696732-d5f7-4f11-95bf-0222bb81d64e" variableName="createdId"/>
+		<logger level="INFO" doc:name="Log - Created Opportunity Number" doc:id="5e14a423-2a54-447d-b350-20989901aa90" message="#[vars.createdId]"/>
+		<set-variable value="#[%dw 2.0&#10;output text/plain&#10;var createdId = vars.createdId default &quot;&quot;&#10;---&#10;&quot;SELECT Id, Opportunity_Number__c &quot; ++&#10;&quot;FROM Opportunity &quot; ++&#10;&quot;WHERE Id = '&quot; ++ createdId ++ &quot;'&quot;]" doc:name="Set Retrieve Created Opportunity Query" doc:id="5b2e9bf1-eeb8-4648-9998-2e881e22b75d" variableName="salesforceQuery"/>
+		<logger level="INFO" doc:name="Log - Retrieve Created Opportunity Query" doc:id="ea58343c-5f14-49ae-b79d-1ba0337689f1" message="#[vars.salesforceQuery]"/>
+		<flow-ref doc:name="Salesforce - Retrieve Created Opportunity" doc:id="e6ee26fa-e6e1-4de3-b03c-7bbccf1aa6e3" name="salesforce-retrieve-created-opportunity-callout"/>
+		<ee:transform doc:name="Transform Response JSON" doc:id="1bb03829-afd5-4810-83c7-e71136e137cf">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var opp = (payload default [])[0] default null
+---
+if (opp != null)
+{
+  successful: true,
+  opportunityNumber: opp."Opportunity_Number__c"
+}
+else
+{
+  successful: false,
+  message: "Opportunity created but external number could not be retrieved"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="End - Create Opportunity" doc:id="eab7209a-5ce1-4ce5-a4b3-d4fa2067e834" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	<sub-flow name="post-create-opportunity-impl:salesforce-create-opportunity-handler" doc:id="84218158-73c4-4064-a0a3-9ce4bbf42551">
+		<logger level="INFO" doc:name="Start - Create Opportunity Handler" doc:id="1b3f9ae1-8f84-44dd-b914-081bd02b7b7a" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "START_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+		<ee:transform doc:name="Prepare Create Payload" doc:id="8a985bc1-c4ab-4db6-b19f-ca05341effe5">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+[
+  {
+    Name: vars.originalRequest.name,
+    CloseDate: (vars.originalRequest.closeDate as Date {format: "dd-MM-yyyy"}),
+    StageName: trim(vars.originalRequest.stageName default ""),
+    Probability: vars.originalRequest.probability as Number,
+    Amount: vars.originalRequest.amount as Number
+  }
+]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<choice doc:name="Validate Create Request" doc:id="a58fc441-1221-4db3-8c4b-c5a690cc8611" >
+			<when expression='#[!(&#10;  [&#10;    "Prospecting",&#10;    "Qualification",&#10;    "Needs Analysis",&#10;    "Value Proposition",&#10;    "Id. Decision Makers",&#10;    "Perception Analysis",&#10;    "Proposal/Price Quote",&#10;    "Negotiation/Review",&#10;    "Closed Won",&#10;    "Closed Lost"&#10;  ] contains payload[0].StageName&#10;)]'>
+				<raise-error doc:name="Raise Error - Invalid Stage" doc:id="e7c5c491-c30a-49b6-a8a7-8544510528eb" type="VALIDATION:BAD_REQUEST" description="Invalid StageName" />
+			</when>
+			<when expression="#[(payload[0].Amount as Number) &lt; 0]">
+				<raise-error doc:name="Raise error - Invalid amount" doc:id="f9f95c3f-b85d-48c0-adfe-e66cf0cf3015" type="VALIDATION:BAD_REQUEST" description="Amount must not be less than zero"/>
+			</when>
+			<when expression="#[(payload[0].Probability as Number) &lt; 0 or (payload[0].Probability as Number) &gt; 100]">
+				<raise-error doc:name="Raise error - Invalid probability" doc:id="9086b3e4-706b-408e-ae5f-195aad27602e" type="VALIDATION:BAD_REQUEST" description="Probability must be between 0 and 100"/>
+			</when>
+			<otherwise>
+				<flow-ref doc:name="Salesforce - Create Opportunity Callout" doc:id="23c1014d-80dd-408d-8da3-c086f45f24f4" name="create-opportunity-salesforce-callout" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="End - Create Opportunity Handler" doc:id="04296545-c303-43d0-9e3c-fc1531f3efde" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+</mule>

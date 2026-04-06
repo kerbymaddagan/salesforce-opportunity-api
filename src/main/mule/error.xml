@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<error-handler name="console-error_handler" doc:id="2dd65f3f-6d62-4c20-8a78-ff17c163c76a" >
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f6a2587c-e042-485a-beda-9035c3a9ded2" type="APIKIT:NOT_FOUND" >
+			<ee:transform doc:name="Transform Message" doc:id="7d41bb40-7160-4bd0-9bd9-83cb78929b8b" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables >
+					<ee:set-variable variableName="httpStatus" ><![CDATA[404]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+	</error-handler>
+	<error-handler name="error-main-handler" doc:id="8ef400e3-3451-4f7d-9f74-aa1f831fc893">
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="04be532f-56f5-46b8-a337-793dc3a0af87" type="APIKIT:BAD_REQUEST">
+			<ee:transform doc:name="Transform Message" doc:id="f50021d5-03b7-4a6a-932e-11860d7073ad">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Bad request",
+  errorType: error.errorType.identifier default "BAD_REQUEST",
+  details: error.description default "The request is invalid",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[400]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate1" doc:id="79484f23-5f7e-4de6-b37c-da0151c961c0" type="APIKIT:NOT_FOUND">
+			<ee:transform doc:name="Transform Message" doc:id="adaeb09a-38f1-4477-839d-7e312e3053d6">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Resource not found",
+  errorType: error.errorType.identifier default "NOT_FOUND",
+  details: error.description default "The requested resource was not found",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate2" doc:id="7d3b3c9b-cb73-4ead-8438-49e97f65dceb" type="APIKIT:METHOD_NOT_ALLOWED">
+			<ee:transform doc:name="Transform Message" doc:id="2d882654-433b-44bd-99a2-13115f44d7ff">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Method not allowed",
+  errorType: error.errorType.identifier default "METHOD_NOT_ALLOWED",
+  details: error.description default "This HTTP method is not supported for the requested resource",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[405]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate3" doc:id="b23120a1-30cf-49a6-bd3c-748e5c9228c1" type="APIKIT:NOT_ACCEPTABLE">
+			<ee:transform doc:name="Transform Message" doc:id="749d1a61-d55f-4df8-94b4-303069c3705b">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Not acceptable",
+  errorType: error.errorType.identifier default "NOT_ACCEPTABLE",
+  details: error.description default "The requested response type is not acceptable",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[406]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate4" doc:id="9f0439bf-bf8a-426c-89c7-df12ec92ae14" type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+			<ee:transform doc:name="Transform Message" doc:id="40ec40df-b171-46bc-be26-8fc69d3312d2">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Unsupported media type",
+  errorType: error.errorType.identifier default "UNSUPPORTED_MEDIA_TYPE",
+  details: error.description default "The request media type is not supported",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[415]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate5" doc:id="0e7e0150-2839-4449-bde3-57741f1d737a" type="APIKIT:NOT_IMPLEMENTED">
+			<ee:transform doc:name="Transform Message" doc:id="0c8afaf4-4337-4f07-9e7f-a562c39ddf06">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Not implemented",
+  errorType: error.errorType.identifier default "NOT_IMPLEMENTED",
+  details: error.description default "This functionality is not implemented",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus"><![CDATA[501]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate - Expression Error" doc:id="05d3103b-dddb-47e0-9c37-9a60fccb3855" type="MULE:EXPRESSION">
+			<set-variable value="#[400]" doc:name="Set Variable" doc:id="68bc976a-bea9-49bf-a51f-c84d9bd66ac1" variableName="httpStatus"/>
+			<logger level="INFO" doc:name="Log - Expression Error" doc:id="377c6e19-9c75-452d-a500-834687cb4463" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "ERROR",&#10;  tracePointType: "EXCEPTION",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars,&#10;  error: {&#10;    description: error.description default "",&#10;    detailedDescription: error.detailedDescription default "",&#10;    errorType: error.errorType.identifier default "UNKNOWN"&#10;  }&#10;}]' />
+			<ee:transform doc:name="Transform - Expression Error Response" doc:id="edb93fa0-62ef-4c9e-a978-e653749093ef">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Bad request",
+  errorType: "BAD_REQUEST",
+  details: "CloseDate must be in dd-MM-yyyy format",
+  correlationId: correlationId()
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="b394e8e2-3f58-44c6-b2a2-6380fc9ff821" type="RESOURCE:NOT_FOUND">
+			<set-variable value="#[404]" doc:name="Set Variable" doc:id="647a017d-b8bb-4183-9fa0-a2491f11604b" variableName="httpStatus" />
+			<ee:transform doc:name="Transform Message" doc:id="12e5f087-5817-4ca4-919a-8c82d6f542ab">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Opportunity not found",
+  opportunityNumber: vars.opportunityNumber
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="91b0803a-9923-440a-a04b-d49e4cb3a666" type="NOT_FOUND:OPPORTUNITY">
+			<set-variable value="#[404]" doc:name="Set Variable" doc:id="3ce928ac-2dca-41ee-bcc0-26c5c64b93f6" variableName="httpStatus" />
+			<ee:transform doc:name="Transform Message" doc:id="e7353879-eea5-4074-a0f0-5fbe52b7f7c4">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Opportunity not found"
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="48c798cb-102f-4a0a-acfd-d7166ff9a554" type="VALIDATION:BAD_REQUEST">
+			<set-variable value="#[400]" doc:name="Set Variable" doc:id="cee9d7ce-c281-4bf8-8cd5-e671dce864cd" variableName="httpStatus"/>
+			<ee:transform doc:name="Transform Message" doc:id="84f4331d-bb91-4003-b560-25846273f9d8" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  error: "Bad Request",
+  message: error.description
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate - Generic Error" doc:id="244bd58f-e76a-4910-be19-d4a300b73ad5" type="ANY">
+			<logger level="INFO" doc:name="Log - Generic Error" doc:id="f69178a0-55f4-442d-a512-ec2cb7d54419" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "ERROR",&#10;  tracePointType: "EXCEPTION",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars,&#10;  error: {&#10;    description: error.description default "",&#10;    detailedDescription: error.detailedDescription default "",&#10;    errorType: error.errorType.identifier default "UNKNOWN"&#10;  }&#10;}]' />
+			<ee:transform doc:name="Transform - Generic Error Response" doc:id="b5ab8981-a367-4d26-82a9-0a7ee370600c">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  successful: false,
+  message: "Internal server error",
+  errorType: error.errorType.identifier default "UNKNOWN",
+  details: error.description default "Unexpected error",
+  correlationId: correlationId
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+	</error-handler>
+</mule>

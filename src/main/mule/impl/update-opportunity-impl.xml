@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+	<sub-flow name="put-update-opportunity-impl" doc:id="64e466fb-d5df-43de-b2d1-30fe1b038488" >
+		<set-variable value="#[payload]" doc:name="Set Original Request" doc:id="4da44df7-668d-4d80-afcf-b74430ffe3fc" variableName="originalRequest"/>
+		<flow-ref doc:name="Salesforce - Update Opportunity Handler" doc:id="26087844-12b3-45fe-b0b6-abc0781791c6" name="put-update-opportunity-impl:salesforce-update-opportunity-handler"/>
+		<ee:transform doc:name="Transform Response JSON" doc:id="93bf3808-0ea4-4df2-baa1-149b3c80437c" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+if (vars.salesforceId == null)
+{
+  successful: false,
+  message: "Opportunity not found",
+  opportunityNumber: vars.opportunityNumber
+}
+else
+{
+  successful: true,
+  message: "Opportunity updated successfully",
+  id: vars.salesforceId,
+  opportunityNumber: vars.opportunityNumber,
+  name: vars.originalRequest.name,
+  closeDate: vars.originalRequest.closeDate,
+  stageName: vars.originalRequest.stageName,
+  probability: vars.originalRequest.probability as Number,
+  amount: vars.originalRequest.amount as Number
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="End - Update Opportunity" doc:id="5e4e47b2-4558-476c-ad8b-6116ab9ddf81" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_IMPLEMENTATION",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]'/>
+	</sub-flow>
+	<sub-flow name="put-update-opportunity-impl:salesforce-update-opportunity-handler" doc:id="b3b707b2-7ae8-42dc-8851-6d412c7c6a45" >
+		<set-variable value="#[attributes.uriParams.opportunityNumber]" doc:name="Set Opportunity Number " doc:id="2d530d3a-fca0-40dd-913b-466980cb2807" variableName="opportunityNumber"/>
+		<logger level="INFO" doc:name="Log - Update Opportunity Input" doc:id="4ee27cd0-99f1-47dd-855a-d5e6272094b5" message="Set opportunityNumber variable: #[vars.opportunityNumber]"/>
+		<flow-ref doc:name="Salesforce - Find Opportunity by Number" doc:id="142ae11b-d653-47b4-a9c9-52057e61c964" name="salesforce-find-opportunity-by-number-callout"/>
+		<set-variable value="#[if (isEmpty(payload)) null else payload[0].Id]" doc:name="Set Update Payload" doc:id="0984d29d-61f3-4ae5-8129-9b6d7833f36f" variableName="salesforceId"/>
+		<validation:is-true doc:name="Is true" doc:id="045592ec-33b4-492f-b672-6478429fa1cf" expression="#[vars.salesforceId == null]">
+			<error-mapping targetType="NOT_FOUND:OPPORTUNITY" />
+		</validation:is-true>
+		<ee:transform doc:name="Set Payload" doc:id="fe072675-cee4-45b3-84e0-0c9fc11e7e0e">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+if (vars.salesforceId == null)
+  []
+else
+  [
+    {
+      Id: vars.salesforceId,
+      Name: vars.originalRequest.name,
+      CloseDate: (vars.originalRequest.closeDate as Date {format: "dd-MM-yyyy"}),
+      StageName: trim(vars.originalRequest.stageName default ""),
+      Probability: vars.originalRequest.probability as Number,
+      Amount: vars.originalRequest.amount as Number
+    }
+  ]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<choice doc:name="Validate Update Request" doc:id="9126d97c-ab46-4b1f-a715-a424b19563c4">
+			<when expression='#[not (&#10;  [&#10;    "Prospecting",&#10;    "Qualification",&#10;    "Needs Analysis",&#10;    "Value Proposition",&#10;    "Id. Decision Makers",&#10;    "Perception Analysis",&#10;    "Proposal/Price Quote",&#10;    "Negotiation/Review",&#10;    "Closed Won",&#10;    "Closed Lost"&#10;  ] contains trim((vars.originalRequest.stageName default "") as String)&#10;)]'>
+				<raise-error doc:name="Raise Error - Invalid Stage" doc:id="39414f58-840c-4475-ba37-9158ed4df13b" type="VALIDATION:BAD_REQUEST" description="Invalid stageName" />
+			</when>
+			<when expression="#[(vars.originalRequest.amount as Number) &lt; 0]">
+				<raise-error doc:name="Raise error" doc:id="e197884c-bab9-474f-85c0-264bc43ec9e2" type="VALIDATION:BAD_REQUEST" description="Amount must not be less than zero" />
+			</when>
+			<when expression="#[(vars.originalRequest.probability as Number) &lt; 0 or&#10;(vars.originalRequest.probability as Number) &gt; 100]">
+				<raise-error doc:name="Raise error" doc:id="a5d0448b-c0de-401c-b939-efab88065ee6" type="VALIDATION:BAD_REQUEST" description="Probability must be between 0 and 100" />
+			</when>
+			<otherwise>
+				<flow-ref doc:name="Salesforce - Update Opportunity Callout" doc:id="2187aef6-a539-4718-bec5-3a8273ce7793" name="salesforce-update-opportunity-callout" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="End - Update Opportunity " doc:id="6dd3c488-8f7e-4214-9f6d-10c3b9722d86" message='#[%dw 2.0&#10;output application/json&#10;var safeHeaders = (attributes.headers default {}) - "authorization" - "Authorization"&#10;---&#10;{&#10;  correlationId: correlationId,&#10;  tracePoint: "END_HANDLER",&#10;  tracePointType: "PROCESS",&#10;  flow: flow.name,&#10;  muleMessage: {&#10;    payload: payload,&#10;    attributes: {&#10;      queryParams: attributes.queryParams default {},&#10;      uriParams: attributes.uriParams default {},&#10;      headers: safeHeaders&#10;    }&#10;  },&#10;  variables: vars&#10;}]' />
+	</sub-flow>
+</mule>

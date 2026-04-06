@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="         http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd         http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd         http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd         http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd         http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd">
+	<global-property doc:name="Global Property" doc:id="73643fdd-cf86-41b4-a05b-343272dbc388" name="mule.env" value="dev" />
+    <apikit:config name="maddagan-salesforce-system-config" api="resource::f899955d-4e07-4915-91b9-15322562d160:maddagan-salesforce-system:4.0.0:raml:zip:maddagan-salesforce-system.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <http:listener-config name="maddagan-salesforce-system-httpListenerConfig">
+        <http:listener-connection host="${http.host}" port="${http.port}" />
+    </http:listener-config>
+    <salesforce:sfdc-config name="Salesforce_Config" doc:name="Salesforce Config">
+		<salesforce:jwt-connection consumerKey="${secure::salesforce.consumerKey}" keyStore="salesforce-keystore-realjks.jks" storePassword="${secure::keystore.password}" certificateAlias="${salesforce.certificateAlias}" principal="${salesforce.principal}" tokenEndpoint="${salesforce.tokenEndpoint}"/>
+    </salesforce:sfdc-config>
+    <configuration-properties file="config/common.yaml" />
+    <secure-properties:config name="Secure_Properties_Config" file="config/config-${mule.env}.yaml" key="${secure.key}">
+        <secure-properties:encrypt algorithm="Blowfish" mode="CBC" />
+    </secure-properties:config>
+	<configuration-properties doc:name="Configuration properties" doc:id="f67d745c-c47c-4503-9e12-cde4e226261d" file="config\config-${mule.env}.yaml" />
+	<api-gateway:autodiscovery apiId="${api.autodiscoveryId}" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="593065a3-81a5-4643-ab32-e7ed8de9c456" flowRef="maddagan-salesforce-system-main" />
+</mule>
